@@ -1,0 +1,46 @@
+import client from './client';
+
+// ── Auth ──────────────────────────────────────────────
+export const login = (payload) => client.post('/auth/login', payload).then((r) => r.data);
+export const logout = () => client.post('/auth/logout').then((r) => r.data);
+export const getMe = () => client.get('/auth/me').then((r) => r.data);
+
+// ── Dashboard ─────────────────────────────────────────
+export const getDashboard = () => client.get('/admin/dashboard').then((r) => r.data);
+
+// ── Listings ──────────────────────────────────────────
+export const getListings = (params = {}) =>
+  client.get('/admin/listings', { params }).then((r) => r.data);
+export const approveListing = (id, body = {}) =>
+  client.post(`/admin/listings/${id}/approve`, body).then((r) => r.data);
+export const rejectListing = (id, body = {}) =>
+  client.post(`/admin/listings/${id}/reject`, body).then((r) => r.data);
+export const deleteListing = (id) =>
+  client.delete(`/admin/listings/${id}`).then((r) => r.data);
+export const updateListing = (id, body) =>
+  client.patch(`/admin/listings/${id}`, body).then((r) => r.data);
+export const getListing = (id) => client.get(`/listings/${id}`).then((r) => r.data);
+
+// ── Payment proofs ────────────────────────────────────
+export const getProofs = () => client.get('/admin/proofs').then((r) => r.data);
+export const reviewProof = (id, body) =>
+  client.post(`/admin/proofs/${id}/review`, body).then((r) => r.data);
+
+// ── Users ─────────────────────────────────────────────
+export const getUsers = (params = {}) =>
+  client.get('/admin/users', { params }).then((r) => r.data);
+export const setUserRole = (id, role) =>
+  client.post(`/admin/users/${id}/role`, { role }).then((r) => r.data);
+export const setIdentityStatus = (id, status, reason) =>
+  client.post(`/admin/users/${id}/identity`, { status, reason }).then((r) => r.data);
+
+// ── Identity verifications ────────────────────────────
+export const getVerifications = () =>
+  client.get('/admin/verifications').then((r) => r.data);
+
+// ── Public listings (optional browse) ─────────────────
+export const getPublicListings = (params = {}) =>
+  client.get('/listings', { params }).then((r) => r.data);
+
+// ── Health ────────────────────────────────────────────
+export const healthCheck = () => client.get('/health').then((r) => r.data);
