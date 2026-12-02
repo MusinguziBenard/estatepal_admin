@@ -52,3 +52,11 @@ export const remindAllListings = () =>
   client.post('/admin/listings/remind').then((r) => r.data);
 export const reopenListing = (id) =>
   client.post(`/admin/listings/${id}/reopen`).then((r) => r.data);
+
+// ── Connections (contact requests) ─────────────────────
+export const getConnections = (params = {}) =>
+  client.get('/admin/connections', { params }).then((r) => r.data);
+export const unlockConnection = (id, body = {}) =>
+  client.post(`/admin/connections/${id}/unlock`, body).then((r) => r.data);
+export const rejectConnection = (id, body = {}) =>
+  client.post(`/admin/connections/${id}/reject`, body).then((r) => r.data);

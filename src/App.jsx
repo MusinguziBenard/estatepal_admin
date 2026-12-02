@@ -7,6 +7,7 @@ import Listings from './pages/Listings';
 import Proofs from './pages/Proofs';
 import UsersPage from './pages/Users';
 import Verifications from './pages/Verifications';
+import Connections from './pages/Connections';
 import { Spinner } from './components/ui';
 
 function ProtectedRoute({ children }) {
@@ -80,6 +81,7 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="listings" element={<Listings />} />
             <Route path="proofs" element={<Proofs />} />
+            <Route path="connections" element={<Connections />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="verifications" element={<Verifications />} />
           </Route>

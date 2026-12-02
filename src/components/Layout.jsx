@@ -18,6 +18,7 @@ const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/listings', label: 'Listings', icon: Home },
   { to: '/proofs', label: 'Payment Proofs', icon: CreditCard },
+  { to: '/connections', label: 'Connections', icon: Link2 },
   { to: '/users', label: 'Users', icon: Users },
   { to: '/verifications', label: 'ID Verifications', icon: ShieldCheck },
 ];
