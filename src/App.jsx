@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import Login from './pages/Login';
@@ -11,14 +11,18 @@ import { Spinner } from './components/ui';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-slate-50">
         <Spinner className="w-10 h-10" />
+        <p className="text-sm text-slate-400">Loading…</p>
       </div>
     );
   }
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
   return children;
 }
 
@@ -26,13 +30,31 @@ function PublicOnly({ children }) {
   const { isAuthenticated, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <Spinner className="w-10 h-10" />
       </div>
     );
   }
   if (isAuthenticated) return <Navigate to="/" replace />;
   return children;
+}
+
+function NotFound() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 bg-slate-50">
+      <div className="w-16 h-16 rounded-2xl bg-emerald-100 flex items-center justify-center text-2xl">🌿</div>
+      <h1 className="text-xl font-semibold text-slate-800">Page not found</h1>
+      <p className="text-sm text-slate-500 text-center max-w-xs">
+        That link is not in the admin console. Head back home.
+      </p>
+      <a
+        href="/"
+        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors"
+      >
+        Go to dashboard
+      </a>
+    </div>
+  );
 }
 
 export default function App() {
@@ -61,7 +83,7 @@ export default function App() {
             <Route path="users" element={<UsersPage />} />
             <Route path="verifications" element={<Verifications />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

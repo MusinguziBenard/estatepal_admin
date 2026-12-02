@@ -44,3 +44,11 @@ export const getPublicListings = (params = {}) =>
 
 // ── Health ────────────────────────────────────────────
 export const healthCheck = () => client.get('/health').then((r) => r.data);
+
+// ── Engagement (v5) ───────────────────────────────────
+export const remindListing = (id) =>
+  client.post(`/admin/listings/${id}/remind`).then((r) => r.data);
+export const remindAllListings = () =>
+  client.post('/admin/listings/remind').then((r) => r.data);
+export const reopenListing = (id) =>
+  client.post(`/admin/listings/${id}/reopen`).then((r) => r.data);

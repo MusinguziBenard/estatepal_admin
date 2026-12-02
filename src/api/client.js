@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API_BASE_URL, TOKEN_KEY } from './config';
+import { API_BASE_URL, TOKEN_KEY, USER_KEY } from './config';
 
 const client = axios.create({
   baseURL: API_BASE_URL,
@@ -20,9 +20,16 @@ client.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem('estatepal_admin_user');
-      if (!window.location.pathname.includes('/login')) {
-        window.location.href = '/login';
+      localStorage.removeItem(USER_KEY);
+      const path = window.location.pathname || '';
+      if (!path.includes('/login')) {
+        // Prefer SPA navigation so hosts without rewrites still recover after soft routes
+        try {
+          window.history.replaceState(null, '', '/login');
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        } catch {
+          window.location.assign(`${window.location.origin}/login`);
+        }
       }
     }
     const message =

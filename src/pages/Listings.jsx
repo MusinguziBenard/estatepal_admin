@@ -12,6 +12,8 @@ import {
   Pencil,
   ImagePlus,
   Upload,
+  Bell,
+  RotateCcw,
 } from 'lucide-react';
 import {
   getListings,
@@ -19,6 +21,8 @@ import {
   rejectListing,
   deleteListing,
   updateListing,
+  remindListing,
+  reopenListing,
 } from '../api/admin';
 import {
   Card,
@@ -143,6 +147,35 @@ export default function Listings() {
     try {
       await approveListing(listing.id);
       setToast({ type: 'success', msg: 'Listing approved & published' });
+      setSelected(null);
+      load();
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+
+  const handleRemind = async (listing) => {
+    if (!confirm(`Send "still available" push for "${listing.title}"?`)) return;
+    setActionLoading(true);
+    try {
+      await remindListing(listing.id);
+      setToast({ type: 'success', msg: 'Reminder push sent to users' });
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReopen = async (listing) => {
+    if (!confirm(`Reopen "${listing.title}" to the public feed?`)) return;
+    setActionLoading(true);
+    try {
+      await reopenListing(listing.id);
+      setToast({ type: 'success', msg: 'Listing reopened' });
       setSelected(null);
       load();
     } catch (err) {
@@ -587,6 +620,24 @@ export default function Listings() {
                     <X className="w-4 h-4" /> Reject
                   </Button>
                 </>
+              )}
+              {selected.status === 'PUBLISHED' && !selected.unavailableAt && (
+                <Button
+                  variant="secondary"
+                  loading={actionLoading}
+                  onClick={() => handleRemind(selected)}
+                >
+                  <Bell className="w-4 h-4" /> Remind users
+                </Button>
+              )}
+              {(selected.unavailableAt || selected.status === 'UNAVAILABLE' || selected.status === 'SOLD' || selected.status === 'LEASED') && (
+                <Button
+                  variant="success"
+                  loading={actionLoading}
+                  onClick={() => handleReopen(selected)}
+                >
+                  <RotateCcw className="w-4 h-4" /> Reopen
+                </Button>
               )}
               <Button
                 variant="danger"
