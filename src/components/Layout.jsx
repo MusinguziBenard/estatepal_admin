@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Home,
   CreditCard,
+  Link2,
   Users,
   ShieldCheck,
   Menu,
