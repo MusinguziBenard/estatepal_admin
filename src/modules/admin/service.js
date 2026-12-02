@@ -446,13 +446,11 @@ async function reopenListing(listingId, adminId) {
  * connections has requester_id + listing_id only — seller is listings.seller_id.
  */
 async function listConnections({ status, limit = 100 } = {}) {
+  // Plain selects only — no nested embeds that depend on schema-cache relationships.
+  // connections: listing_id + requester_id (no seller_id column on this table).
   let q = supabase
     .from('connections')
-    .select(
-      `*,
-       listings:listing_id(id, title, district, status, reference, seller_id),
-       requester:requester_id(id, name, phone)`
-    )
+    .select('*')
     .order('created_at', { ascending: false })
     .limit(limit);
   if (status) q = q.eq('status', status);
@@ -460,7 +458,35 @@ async function listConnections({ status, limit = 100 } = {}) {
   if (error) throw error;
 
   const rows = data || [];
-  const sellerIds = [...new Set(rows.map((r) => r.listings?.seller_id).filter(Boolean))];
+  if (!rows.length) return [];
+
+  const listingIds = [...new Set(rows.map((r) => r.listing_id).filter(Boolean))];
+  const requesterIds = [...new Set(rows.map((r) => r.requester_id).filter(Boolean))];
+  const connIds = rows.map((r) => r.id);
+
+  const [{ data: listings }, { data: requesters }, { data: proofs }] = await Promise.all([
+    listingIds.length
+      ? supabase
+          .from('listings')
+          .select('id, title, district, status, reference, seller_id')
+          .in('id', listingIds)
+      : Promise.resolve({ data: [] }),
+    requesterIds.length
+      ? supabase.from('users').select('id, name, phone').in('id', requesterIds)
+      : Promise.resolve({ data: [] }),
+    connIds.length
+      ? supabase
+          .from('payment_proofs')
+          .select('id, connection_id, status, reference_code, created_at, amount_ugx')
+          .in('connection_id', connIds)
+          .order('created_at', { ascending: false })
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const listingsById = {};
+  for (const l of listings || []) listingsById[l.id] = l;
+
+  const sellerIds = [...new Set((listings || []).map((l) => l.seller_id).filter(Boolean))];
   const sellersById = {};
   if (sellerIds.length) {
     const { data: sellers } = await supabase
@@ -470,33 +496,30 @@ async function listConnections({ status, limit = 100 } = {}) {
     for (const s of sellers || []) sellersById[s.id] = s;
   }
 
-  const ids = rows.map((r) => r.id);
+  const usersById = {};
+  for (const u of requesters || []) usersById[u.id] = u;
+
   const proofsByConn = {};
-  if (ids.length) {
-    const { data: proofs } = await supabase
-      .from('payment_proofs')
-      .select('id, connection_id, status, reference_code, created_at, amount_ugx')
-      .in('connection_id', ids)
-      .order('created_at', { ascending: false });
-    for (const p of proofs || []) {
-      if (!proofsByConn[p.connection_id]) proofsByConn[p.connection_id] = p;
-    }
+  for (const pr of proofs || []) {
+    if (!proofsByConn[pr.connection_id]) proofsByConn[pr.connection_id] = pr;
   }
 
   return rows.map((r) => {
-    const seller = sellersById[r.listings?.seller_id] || null;
+    const listing = listingsById[r.listing_id] || null;
+    const requester = usersById[r.requester_id] || null;
+    const seller = listing?.seller_id ? sellersById[listing.seller_id] || null : null;
     return {
       id: r.id,
       listingId: r.listing_id,
-      listingTitle: r.listings?.title || '',
-      listingDistrict: r.listings?.district || '',
-      listingStatus: r.listings?.status || '',
-      listingReference: r.listings?.reference || r.reference || '',
+      listingTitle: listing?.title || '',
+      listingDistrict: listing?.district || '',
+      listingStatus: listing?.status || '',
+      listingReference: listing?.reference || r.reference || '',
       status: r.status,
       feeUGX: r.fee_ugx != null ? Number(r.fee_ugx) : undefined,
       reference: r.reference || undefined,
-      requester: r.requester
-        ? { id: r.requester.id, name: r.requester.name, phone: r.requester.phone }
+      requester: requester
+        ? { id: requester.id, name: requester.name, phone: requester.phone }
         : null,
       seller: seller ? { id: seller.id, name: seller.name, phone: seller.phone } : null,
       pendingProof: proofsByConn[r.id] || null,
@@ -505,20 +528,28 @@ async function listConnections({ status, limit = 100 } = {}) {
   });
 }
 
-/**
- * Admin unlocks contact without waiting for proof (manual approve).
- * Also marks any pending CONNECTION proof as verified.
- */
 async function unlockConnection(connectionId, adminId, { note } = {}) {
   const { data: conn, error } = await supabase
     .from('connections')
-    .select('*, listings:listing_id(title, seller_id)')
+    .select('*')
     .eq('id', connectionId)
     .maybeSingle();
   if (error) throw error;
   if (!conn) throw notFound('Connection not found');
   if (conn.status === 'UNLOCKED') return { ok: true, connection: conn, already: true };
   if (conn.status === 'REJECTED') throw conflict('Connection was rejected');
+
+  let listingTitle = '';
+  let sellerId = null;
+  if (conn.listing_id) {
+    const { data: listing } = await supabase
+      .from('listings')
+      .select('title, seller_id')
+      .eq('id', conn.listing_id)
+      .maybeSingle();
+    listingTitle = listing?.title || '';
+    sellerId = listing?.seller_id || null;
+  }
 
   const { data: updated, error: upErr } = await supabase
     .from('connections')
@@ -528,7 +559,6 @@ async function unlockConnection(connectionId, adminId, { note } = {}) {
     .single();
   if (upErr) throw upErr;
 
-  // Clear pending proofs for this connection
   await supabase
     .from('payment_proofs')
     .update({
@@ -545,8 +575,8 @@ async function unlockConnection(connectionId, adminId, { note } = {}) {
     connectionId,
     listingId: conn.listing_id,
     requesterId: conn.requester_id,
-    sellerId: conn.listings?.seller_id,
-    listingTitle: conn.listings?.title,
+    sellerId,
+    listingTitle,
     kind: 'CONNECTION',
   });
 
