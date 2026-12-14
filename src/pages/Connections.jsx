@@ -77,7 +77,7 @@ export default function Connections() {
     setActionLoading(true);
     try {
       await markConnectionFailed(selected.id, { reason: reason || undefined });
-      setToast({ type: 'success', msg: 'Connection marked failed — listing sent for re-approval' });
+      setToast({ type: 'success', msg: 'Connection marked failed — listing stays on the feed for new buyers' });
       setShowFail(false);
       setSelected(null);
       setReason('');
@@ -330,8 +330,9 @@ export default function Connections() {
       >
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
-            Mark the connection for <strong>{selected?.listingTitle}</strong> as failed? The listing
-            returns to the feed queue for re-approval.
+            Mark the connection for <strong>{selected?.listingTitle}</strong> as failed? This ends
+            only this buyer connection. The listing stays (or returns) on the public feed so other
+            buyers can request contact.
           </p>
           <Textarea
             placeholder="Optional reason"
