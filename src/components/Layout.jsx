@@ -7,6 +7,7 @@ import {
   Link2,
   Users,
   ShieldCheck,
+  Megaphone,
   Menu,
   X,
   LogOut,
@@ -22,6 +23,7 @@ const NAV = [
   { to: '/connections', label: 'Connections', icon: Link2 },
   { to: '/users', label: 'Users', icon: Users },
   { to: '/verifications', label: 'ID Verifications', icon: ShieldCheck },
+  { to: '/broadcast', label: 'Broadcast', icon: Megaphone },
 ];
 
 export default function Layout() {

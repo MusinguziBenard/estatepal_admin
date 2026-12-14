@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link2, Check, X, RefreshCw } from 'lucide-react';
-import { getConnections, unlockConnection, rejectConnection } from '../api/admin';
+import { Link2, Check, X, RefreshCw, AlertTriangle } from 'lucide-react';
+import { getConnections, unlockConnection, rejectConnection, markConnectionFailed } from '../api/admin';
 import {
   Card,
   Button,
@@ -21,6 +21,7 @@ const STATUSES = [
   { value: 'PROOF_SUBMITTED', label: 'Proof submitted' },
   { value: 'UNLOCKED', label: 'Unlocked' },
   { value: 'REJECTED', label: 'Rejected' },
+  { value: 'FAILED', label: 'Failed' },
 ];
 
 export default function Connections() {
@@ -28,6 +29,7 @@ export default function Connections() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [showFail, setShowFail] = useState(false);
   const [selected, setSelected] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [toast, setToast] = useState(null);
@@ -62,6 +64,23 @@ export default function Connections() {
       await unlockConnection(row.id, { note: 'Approved by admin' });
       setToast({ type: 'success', msg: 'Connection unlocked — buyer & seller can chat' });
       setSelected(null);
+      load();
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleMarkFailed = async () => {
+    if (!selected) return;
+    setActionLoading(true);
+    try {
+      await markConnectionFailed(selected.id, { reason: reason || undefined });
+      setToast({ type: 'success', msg: 'Connection marked failed — listing sent for re-approval' });
+      setShowFail(false);
+      setSelected(null);
+      setReason('');
       load();
     } catch (err) {
       setToast({ type: 'error', msg: err.message });
@@ -279,6 +298,13 @@ export default function Connections() {
                 </p>
               </div>
             )}
+            {selected.status === 'UNLOCKED' && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button variant="danger" onClick={() => setShowFail(true)}>
+                  <AlertTriangle className="w-4 h-4" /> Mark failed
+                </Button>
+              </div>
+            )}
             {canAct(selected.status) && (
               <div className="flex flex-wrap gap-2 pt-2">
                 <Button
@@ -295,6 +321,29 @@ export default function Connections() {
             )}
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={showFail}
+        onClose={() => { setShowFail(false); setReason(''); }}
+        title="Mark connection failed"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Mark the connection for <strong>{selected?.listingTitle}</strong> as failed? The listing
+            returns to the feed queue for re-approval.
+          </p>
+          <Textarea
+            placeholder="Optional reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={3}
+          />
+          <div className="flex gap-2 justify-end">
+            <Button variant="secondary" onClick={() => { setShowFail(false); setReason(''); }}>Cancel</Button>
+            <Button variant="danger" loading={actionLoading} onClick={handleMarkFailed}>Mark failed</Button>
+          </div>
+        </div>
       </Modal>
 
       <Modal

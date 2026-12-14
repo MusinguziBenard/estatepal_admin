@@ -60,3 +60,15 @@ export const unlockConnection = (id, body = {}) =>
   client.post(`/admin/connections/${id}/unlock`, body).then((r) => r.data);
 export const rejectConnection = (id, body = {}) =>
   client.post(`/admin/connections/${id}/reject`, body).then((r) => r.data);
+
+// ── Full admin controls (backend parity) ──────────────
+export const renewListing = (id, body = {}) =>
+  client.post(`/admin/listings/${id}/renew`, body).then((r) => r.data);
+export const unpublishListing = (id, body = {}) =>
+  client.post(`/admin/listings/${id}/unpublish`, body).then((r) => r.data);
+export const unlockOwnerEdit = (id) =>
+  client.post(`/admin/listings/${id}/unlock-edit`).then((r) => r.data);
+export const broadcastPush = (body) =>
+  client.post('/admin/broadcast', body).then((r) => r.data);
+export const markConnectionFailed = (id, body = {}) =>
+  client.post(`/admin/connections/${id}/mark-failed`, body).then((r) => r.data);

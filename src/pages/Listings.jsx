@@ -14,6 +14,10 @@ import {
   Upload,
   Bell,
   RotateCcw,
+  CalendarPlus,
+  EyeOff,
+  Unlock,
+  Megaphone,
 } from 'lucide-react';
 import {
   getListings,
@@ -23,6 +27,10 @@ import {
   updateListing,
   remindListing,
   reopenListing,
+  renewListing,
+  unpublishListing,
+  unlockOwnerEdit,
+  remindAllListings,
 } from '../api/admin';
 import {
   Card,
@@ -53,6 +61,9 @@ const STATUSES = [
   'PROOF_SUBMITTED',
   'UNDER_REVIEW',
   'PUBLISHED',
+  'IN_DEAL',
+  'PENDING_REAPPROVAL',
+  'UNAVAILABLE',
   'EXPIRED',
   'SOLD',
   'LEASED',
@@ -81,6 +92,10 @@ export default function Listings() {
   const [showReject, setShowReject] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [showRenew, setShowRenew] = useState(false);
+  const [renewDays, setRenewDays] = useState('30');
+  const [showUnpublish, setShowUnpublish] = useState(false);
+  const [unpublishReason, setUnpublishReason] = useState('');
   const [toast, setToast] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [editImages, setEditImages] = useState([]); // https + data: urls
@@ -178,6 +193,66 @@ export default function Listings() {
       setToast({ type: 'success', msg: 'Listing reopened' });
       setSelected(null);
       load();
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRemindAll = async () => {
+    if (!confirm('Send \"still available\" push for the latest published listings?')) return;
+    setActionLoading(true);
+    try {
+      const r = await remindAllListings();
+      setToast({ type: 'success', msg: `Reminder sent for ${r?.sent ?? 0} listing(s)` });
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRenew = async () => {
+    if (!selected) return;
+    setActionLoading(true);
+    try {
+      const days = Number(renewDays);
+      await renewListing(selected.id, days > 0 ? { days } : {});
+      setToast({ type: 'success', msg: 'Listing renewed & published' });
+      setShowRenew(false);
+      setSelected(null);
+      load();
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!selected) return;
+    setActionLoading(true);
+    try {
+      await unpublishListing(selected.id, { reason: unpublishReason || undefined });
+      setToast({ type: 'success', msg: 'Listing unpublished (moved to Under Review)' });
+      setShowUnpublish(false);
+      setUnpublishReason('');
+      setSelected(null);
+      load();
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleUnlockEdit = async (listing) => {
+    if (!confirm(`Allow the owner to edit \"${listing.title}\"?`)) return;
+    setActionLoading(true);
+    try {
+      await unlockOwnerEdit(listing.id);
+      setToast({ type: 'success', msg: 'Owner editing unlocked' });
     } catch (err) {
       setToast({ type: 'error', msg: err.message });
     } finally {
@@ -287,7 +362,7 @@ export default function Listings() {
   };
 
   const canReview = (s) =>
-    ['PROOF_SUBMITTED', 'UNDER_REVIEW', 'AWAITING_PAYMENT'].includes(s);
+    ['PROOF_SUBMITTED', 'UNDER_REVIEW', 'AWAITING_PAYMENT', 'PENDING_REAPPROVAL'].includes(s);
 
   const columns = [
     {
@@ -431,10 +506,16 @@ export default function Listings() {
             Manage, edit, approve, reject & delete property listings
           </p>
         </div>
-        <Button variant="secondary" size="sm" onClick={load}>
-          <RefreshCw className="w-4 h-4" />
-          Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" loading={actionLoading} onClick={handleRemindAll}>
+            <Megaphone className="w-4 h-4" />
+            Remind all
+          </Button>
+          <Button variant="secondary" size="sm" onClick={load}>
+            <RefreshCw className="w-4 h-4" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {toast && (
@@ -639,6 +720,21 @@ export default function Listings() {
                   <RotateCcw className="w-4 h-4" /> Reopen
                 </Button>
               )}
+              <Button variant="secondary" onClick={() => { setRenewDays('30'); setShowRenew(true); }}>
+                <CalendarPlus className="w-4 h-4" /> Renew
+              </Button>
+              {['PUBLISHED', 'IN_DEAL', 'PENDING_REAPPROVAL'].includes(selected.status) && (
+                <Button variant="secondary" onClick={() => setShowUnpublish(true)}>
+                  <EyeOff className="w-4 h-4" /> Unpublish
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                loading={actionLoading}
+                onClick={() => handleUnlockEdit(selected)}
+              >
+                <Unlock className="w-4 h-4" /> Unlock owner edit
+              </Button>
               <Button
                 variant="danger"
                 onClick={() => setShowDelete(true)}
@@ -849,6 +945,50 @@ export default function Listings() {
             >
               Save changes
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Renew modal */}
+      <Modal open={showRenew} onClose={() => setShowRenew(false)} title="Renew Listing" size="sm">
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Renew and republish <strong>{selected?.title}</strong>.
+          </p>
+          <Input
+            label="Days to extend"
+            type="number"
+            min="1"
+            value={renewDays}
+            onChange={(e) => setRenewDays(e.target.value)}
+          />
+          <div className="flex gap-2 justify-end">
+            <Button variant="secondary" onClick={() => setShowRenew(false)}>Cancel</Button>
+            <Button variant="success" loading={actionLoading} onClick={handleRenew}>Renew</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Unpublish modal */}
+      <Modal
+        open={showUnpublish}
+        onClose={() => { setShowUnpublish(false); setUnpublishReason(''); }}
+        title="Unpublish Listing"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Remove <strong>{selected?.title}</strong> from the public feed and move it back to review.
+          </p>
+          <Textarea
+            placeholder="Optional reason"
+            value={unpublishReason}
+            onChange={(e) => setUnpublishReason(e.target.value)}
+            rows={3}
+          />
+          <div className="flex gap-2 justify-end">
+            <Button variant="secondary" onClick={() => { setShowUnpublish(false); setUnpublishReason(''); }}>Cancel</Button>
+            <Button variant="danger" loading={actionLoading} onClick={handleUnpublish}>Unpublish</Button>
           </div>
         </div>
       </Modal>
