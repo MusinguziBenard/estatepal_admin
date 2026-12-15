@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link2, Check, X, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Link2, Check, X, RefreshCw, AlertTriangle, Trash2 } from 'lucide-react';
 import { getConnections, unlockConnection, rejectConnection, markConnectionFailed, deleteConnection } from '../api/admin';
 import {
   Card,
@@ -219,6 +219,16 @@ export default function Connections() {
               <X className="w-4 h-4" />
             </button>
           </div>
+        ) : ['FAILED', 'REJECTED', 'EXPIRED'].includes(row.status) ? (
+          <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => handleDeleteConnection(row)}
+              className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"
+              title="Delete"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
         ) : null,
     },
   ];
@@ -344,6 +354,17 @@ export default function Connections() {
                 </Button>
                 <Button variant="danger" onClick={() => setShowReject(true)}>
                   <X className="w-4 h-4" /> Reject
+                </Button>
+              </div>
+            )}
+            {['FAILED', 'REJECTED', 'EXPIRED'].includes(selected.status) && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button
+                  variant="danger"
+                  loading={actionLoading}
+                  onClick={() => handleDeleteConnection(selected)}
+                >
+                  <Trash2 className="w-4 h-4" /> Delete connection
                 </Button>
               </div>
             )}
