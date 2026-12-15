@@ -13,8 +13,11 @@ import {
   Textarea,
 } from '../components/ui';
 import { formatRelative, statusColor, formatStatus, formatDate } from '../utils/format';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function Proofs() {
+  const { confirm, notice } = useConfirm();
+
   const [proofs, setProofs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -142,7 +145,15 @@ export default function Proofs() {
   ];
 
   const handleReviewDirect = async (proof, approve) => {
-    if (!confirm(`${approve ? 'Approve' : 'Reject'} this payment proof?`)) return;
+    const ok = await confirm({
+      title: approve ? 'Approve payment proof?' : 'Reject payment proof?',
+      message: approve
+        ? 'This will verify the proof and may unlock the related listing or connection.'
+        : 'The submitter will be notified that this proof was not accepted.',
+      confirmLabel: approve ? 'Approve' : 'Reject',
+      destructive: !approve,
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await reviewProof(proof.id, { approve });

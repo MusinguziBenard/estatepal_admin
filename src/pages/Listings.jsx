@@ -53,6 +53,7 @@ import {
   formatStatus,
 } from '../utils/format';
 import { displayableImages, PLACEHOLDER_IMG } from '../utils/images';
+import { useConfirm } from '../context/ConfirmContext';
 
 const STATUSES = [
   '',
@@ -80,6 +81,8 @@ function fileToDataUrl(file) {
 }
 
 export default function Listings() {
+  const { confirm, notice } = useConfirm();
+
   const [searchParams, setSearchParams] = useSearchParams();
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -157,7 +160,12 @@ export default function Listings() {
   };
 
   const handleApprove = async (listing) => {
-    if (!confirm(`Approve listing "${listing.title}"?`)) return;
+    const ok = await confirm({
+      title: 'Approve listing?',
+      message: `Publish "${listing.title}" to the public feed?`,
+      confirmLabel: 'Approve',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await approveListing(listing.id);
@@ -173,7 +181,12 @@ export default function Listings() {
 
 
   const handleRemind = async (listing) => {
-    if (!confirm(`Send "still available" push for "${listing.title}"?`)) return;
+    const ok = await confirm({
+      title: 'Send still-available push?',
+      message: `Notify the owner of "${listing.title}" to confirm the listing is still available?`,
+      confirmLabel: 'Send push',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await remindListing(listing.id);
@@ -186,7 +199,12 @@ export default function Listings() {
   };
 
   const handleReopen = async (listing) => {
-    if (!confirm(`Reopen "${listing.title}" to the public feed?`)) return;
+    const ok = await confirm({
+      title: 'Reopen listing?',
+      message: `Put "${listing.title}" back on the public feed?`,
+      confirmLabel: 'Reopen',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await reopenListing(listing.id);
@@ -201,7 +219,12 @@ export default function Listings() {
   };
 
   const handleRemindAll = async () => {
-    if (!confirm('Send \"still available\" push for the latest published listings?')) return;
+    const ok = await confirm({
+      title: 'Bulk still-available push?',
+      message: 'Send a still-available push for the latest published listings?',
+      confirmLabel: 'Send pushes',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       const r = await remindAllListings();
@@ -248,7 +271,12 @@ export default function Listings() {
   };
 
   const handleUnlockEdit = async (listing) => {
-    if (!confirm(`Allow the owner to edit \"${listing.title}\"?`)) return;
+    const ok = await confirm({
+      title: 'Allow owner edit?',
+      message: `Let the owner edit "${listing.title}"?`,
+      confirmLabel: 'Allow edit',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await unlockOwnerEdit(listing.id);
@@ -307,11 +335,11 @@ export default function Listings() {
         description: editForm.description || null,
         category: editForm.category,
         transactionType: editForm.transactionType,
-        acreage: Number(editForm.acreage),
+        acreage: editForm.category === 'OTHER' ? 1 : Number(editForm.acreage),
         unitPrice: Number(editForm.unitPrice),
-        advertisedValueUGX: editForm.advertisedValueUGX
-          ? Number(editForm.advertisedValueUGX)
-          : undefined,
+        advertisedValueUGX: editForm.category === 'OTHER'
+          ? Number(editForm.advertisedValueUGX || editForm.unitPrice)
+          : (editForm.advertisedValueUGX ? Number(editForm.advertisedValueUGX) : undefined),
         leaseYears: editForm.leaseYears !== '' ? Number(editForm.leaseYears) : null,
         caneAgeMonths: editForm.caneAgeMonths !== '' ? Number(editForm.caneAgeMonths) : null,
         harvests: editForm.harvests !== '' ? Number(editForm.harvests) : null,
@@ -826,6 +854,7 @@ export default function Listings() {
             >
               <option value="LAND">Land</option>
               <option value="SUGARCANE_PLANTATION">Sugarcane plantation</option>
+              <option value="OTHER">Other</option>
             </Select>
             <Select
               label="Transaction"
@@ -835,12 +864,14 @@ export default function Listings() {
               <option value="SALE">Sale</option>
               <option value="LEASE">Lease</option>
             </Select>
+            {editForm.category !== 'OTHER' && (
             <Input
               label="Acreage"
               type="number"
               value={editForm.acreage}
               onChange={(e) => setField('acreage', e.target.value)}
             />
+            )}
             <Input
               label="Unit price (UGX)"
               type="number"

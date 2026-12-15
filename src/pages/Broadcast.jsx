@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { Megaphone, Send } from 'lucide-react';
 import { broadcastPush } from '../api/admin';
 import { Card, Button, Input, Textarea, Alert } from '../components/ui';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function Broadcast() {
+  const { confirm, notice } = useConfirm();
+
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [loading, setLoading] = useState(false);
@@ -14,7 +17,12 @@ export default function Broadcast() {
       setToast({ type: 'error', msg: 'Title and message are required' });
       return;
     }
-    if (!confirm('Send this push notification to all users?')) return;
+    const ok = await confirm({
+      title: 'Send broadcast?',
+      message: 'This push notification will go to all users who have notifications enabled.',
+      confirmLabel: 'Send to everyone',
+    });
+    if (!ok) return;
     setLoading(true);
     try {
       await broadcastPush({ title: title.trim(), body: body.trim() });

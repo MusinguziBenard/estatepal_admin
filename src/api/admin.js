@@ -72,3 +72,5 @@ export const broadcastPush = (body) =>
   client.post('/admin/broadcast', body).then((r) => r.data);
 export const markConnectionFailed = (id, body = {}) =>
   client.post(`/admin/connections/${id}/mark-failed`, body).then((r) => r.data);
+export const deleteConnection = (id) =>
+  client.delete(`/admin/connections/${id}`).then((r) => r.data);

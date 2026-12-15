@@ -15,8 +15,11 @@ import {
   Textarea,
 } from '../components/ui';
 import { formatRelative, statusColor, formatStatus, formatDate } from '../utils/format';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function UsersPage() {
+  const { confirm, notice } = useConfirm();
+
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,7 +51,13 @@ export default function UsersPage() {
   }, [load]);
 
   const handleRole = async (user, role) => {
-    if (!confirm(`Change role of ${user.name || user.phone} to ${role}?`)) return;
+    const ok = await confirm({
+      title: 'Change user role?',
+      message: `Set ${user.name || user.phone} to ${role}?`,
+      confirmLabel: 'Change role',
+      destructive: role === 'admin',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await setUserRole(user.id, role);

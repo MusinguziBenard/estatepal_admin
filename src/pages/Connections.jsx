@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link2, Check, X, RefreshCw, AlertTriangle } from 'lucide-react';
-import { getConnections, unlockConnection, rejectConnection, markConnectionFailed } from '../api/admin';
+import { getConnections, unlockConnection, rejectConnection, markConnectionFailed, deleteConnection } from '../api/admin';
 import {
   Card,
   Button,
@@ -14,6 +14,7 @@ import {
   Textarea,
 } from '../components/ui';
 import { formatRelative, statusColor, formatStatus, formatUGX } from '../utils/format';
+import { useConfirm } from '../context/ConfirmContext';
 
 const STATUSES = [
   { value: '', label: 'All statuses' },
@@ -25,6 +26,8 @@ const STATUSES = [
 ];
 
 export default function Connections() {
+  const { confirm, notice } = useConfirm();
+
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -56,9 +59,12 @@ export default function Connections() {
   }, [load]);
 
   const handleUnlock = async (row) => {
-    if (!confirm(`Unlock contact for "${row.listingTitle}"?\nBuyer: ${row.requester?.name || row.requester?.phone || '—'}`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Unlock contact?',
+      message: `Listing: ${row.listingTitle}\nBuyer: ${row.requester?.name || row.requester?.phone || '—'}\n\nBuyer and seller will be able to chat.`,
+      confirmLabel: 'Unlock',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await unlockConnection(row.id, { note: 'Approved by admin' });
@@ -81,6 +87,28 @@ export default function Connections() {
       setShowFail(false);
       setSelected(null);
       setReason('');
+      load();
+    } catch (err) {
+      setToast({ type: 'error', msg: err.message });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+
+  const handleDeleteConnection = async (row) => {
+    const ok = await confirm({
+      title: 'Delete connection?',
+      message: `Permanently remove this connection record for "${row.listingTitle}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    setActionLoading(true);
+    try {
+      await deleteConnection(row.id);
+      setToast({ type: 'success', msg: 'Connection deleted' });
+      setSelected(null);
       load();
     } catch (err) {
       setToast({ type: 'error', msg: err.message });

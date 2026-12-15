@@ -13,8 +13,11 @@ import {
   Textarea,
 } from '../components/ui';
 import { formatRelative, statusColor, formatStatus, formatDate } from '../utils/format';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function Verifications() {
+  const { confirm, notice } = useConfirm();
+
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -145,7 +148,12 @@ export default function Verifications() {
   ];
 
   const handleApproveDirect = async (user) => {
-    if (!confirm(`Verify identity for ${user.name || user.phone}?`)) return;
+    const ok = await confirm({
+      title: 'Verify identity?',
+      message: `Mark ${user.name || user.phone} as identity verified?`,
+      confirmLabel: 'Verify',
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await setIdentityStatus(user.id, 'VERIFIED');
