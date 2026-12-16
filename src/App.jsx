@@ -10,6 +10,7 @@ import UsersPage from './pages/Users';
 import Verifications from './pages/Verifications';
 import Connections from './pages/Connections';
 import Broadcast from './pages/Broadcast';
+import Popups from './pages/Popups';
 import { Spinner } from './components/ui';
 
 function ProtectedRoute({ children }) {
@@ -88,6 +89,7 @@ export default function App() {
             <Route path="users" element={<UsersPage />} />
             <Route path="verifications" element={<Verifications />} />
             <Route path="broadcast" element={<Broadcast />} />
+            <Route path="popups" element={<Popups />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

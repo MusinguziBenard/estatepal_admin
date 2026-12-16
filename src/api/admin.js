@@ -74,3 +74,21 @@ export const markConnectionFailed = (id, body = {}) =>
   client.post(`/admin/connections/${id}/mark-failed`, body).then((r) => r.data);
 export const deleteConnection = (id) =>
   client.delete(`/admin/connections/${id}`).then((r) => r.data);
+
+// ── Pop-ups / Announcements (v7) ──────────────────────
+export const listPopups = (params = {}) =>
+  client.get('/admin/popups', { params }).then((r) => r.data);
+export const getPopup = (id) =>
+  client.get(`/admin/popups/${id}`).then((r) => r.data);
+export const getPopupPreset = (type) =>
+  client.get(`/admin/popups/presets/${type}`).then((r) => r.data);
+export const createPopup = (body) =>
+  client.post('/admin/popups', body).then((r) => r.data);
+export const updatePopup = (id, body) =>
+  client.patch(`/admin/popups/${id}`, body).then((r) => r.data);
+export const activatePopup = (id) =>
+  client.post(`/admin/popups/${id}/activate`).then((r) => r.data);
+export const deactivatePopup = (id) =>
+  client.post(`/admin/popups/${id}/deactivate`).then((r) => r.data);
+export const deletePopup = (id) =>
+  client.delete(`/admin/popups/${id}`).then((r) => r.data);
